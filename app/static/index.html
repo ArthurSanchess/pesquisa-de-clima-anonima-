@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesquisa de Clima Anônima</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <style>
+    :root {
+      --bg: #00183d;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #cbd5e1;
+      --primary: #e85a00;
+      --primary-hover: #c94c00;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem 1rem;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+    .logo {
+      max-height: 48px;
+      flex-shrink: 0;
+    }
+    header h1 {
+      margin: 0 0 .25rem;
+      font-size: 1.6rem;
+      color: #ffffff;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    }
+    .card legend, .card-title {
+      font-weight: 600;
+      margin-bottom: .75rem;
+      display: block;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: .65rem .75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    input[type="text"]:focus, textarea:focus {
+      outline: 2px solid rgba(37, 99, 235, .25);
+      border-color: var(--primary);
+    }
+    textarea {
+      width: 100%;
+      padding: .65rem .75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: .95rem;
+      resize: vertical;
+    }
+    .opcoes {
+      display: flex;
+      flex-direction: column;
+      gap: .45rem;
+    }
+    .opcoes.escala {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+    .opcao-label {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .45rem .65rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .opcao-label:hover {
+      background: #f9fafb;
+      border-color: #cbd5e1;
+    }
+    .escala .opcao-label {
+      flex: 1;
+      justify-content: center;
+      min-width: 48px;
+    }
+    button[type="submit"] {
+      width: 100%;
+      padding: .85rem 1.25rem;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    button[type="submit"]:hover {
+      background: var(--primary-hover);
+    }
+    .mensagem {
+      margin-top: 1rem;
+      padding: .85rem 1rem;
+      border-radius: 8px;
+      display: none;
+      font-weight: 500;
+    }
+    .mensagem.sucesso {
+      display: block;
+      background: #e6f4ea;
+      color: #137333;
+      border: 1px solid #a8dab5;
+    }
+    .mensagem.erro {
+      display: block;
+      background: #fce8e6;
+      color: #c5221f;
+      border: 1px solid #f6aea9;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="/static/img/logo.png?v=2" alt="Logo da empresa" class="logo">
+      <div>
+        <h1>Pesquisa de Clima Anônima</h1>
+        <p>Sua participação é confidencial. Cada colaborador pode responder apenas uma vez.</p>
+      </div>
+    </header>
+
+    <form id="form">
+      <div class="card">
+        <label class="card-title" for="matricula">Matrícula e Código de Verificação</label>
+        <div style="display: flex; gap: .5rem; margin-bottom: .75rem;">
+          <input type="text" id="matricula" name="matricula" placeholder="Digite sua matrícula" required autocomplete="off">
+          <button type="button" id="btn-codigo" style="white-space: nowrap; padding: .65rem 1rem; background: #00183d; color: #fff; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">Enviar código</button>
+        </div>
+        <input type="text" id="codigo" name="codigo" placeholder="Código recebido no e-mail" required autocomplete="off">
+      </div>
+
+      <div id="perguntas"></div>
+
+      <button type="submit">Enviar respostas</button>
+    </form>
+
+    <div id="mensagem" class="mensagem" role="status"></div>
+  </div>
+
+  <script>
+    let perguntasCarregadas = [];
+
+    async function carregar() {
+      const resposta = await fetch("/api/questionario");
+      const perguntas = await resposta.json();
+      perguntasCarregadas = perguntas;
+      const area = document.getElementById("perguntas");
+
+      for (const p of perguntas) {
+        if (p.id === "q1") continue;
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const titulo = document.createElement("span");
+        titulo.className = "card-title";
+        titulo.textContent = p.texto;
+        card.appendChild(titulo);
+
+        if (p.tipo === "texto") {
+          const texto = document.createElement("textarea");
+          texto.name = p.id;
+          texto.rows = 4;
+          texto.placeholder = "Escreva seu comentário (opcional)...";
+          card.appendChild(texto);
+        } else {
+          const grupo = document.createElement("div");
+          grupo.className = p.tipo === "escala" ? "opcoes escala" : "opcoes";
+
+          let opcoes = p.opcoes;
+          if (p.tipo === "escala") {
+            opcoes = [];
+            for (let i = p.min; i <= p.max; i++) opcoes.push(i);
+          }
+
+          for (const opcao of opcoes) {
+            const rotulo = document.createElement("label");
+            rotulo.className = "opcao-label";
+            const botao = document.createElement("input");
+            botao.type = "radio";
+            botao.name = p.id;
+            botao.value = opcao;
+            botao.required = true;
+            rotulo.append(botao, document.createTextNode(opcao));
+            grupo.appendChild(rotulo);
+          }
+          card.appendChild(grupo);
+        }
+        area.appendChild(card);
+      }
+    }
+
+    function mostrarMensagem(texto, tipo) {
+      const el = document.getElementById("mensagem");
+      el.textContent = texto;
+      el.className = "mensagem " + tipo;
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    document.getElementById("btn-codigo").addEventListener("click", async () => {
+      const matricula = document.getElementById("matricula").value.trim();
+      if (!matricula) {
+        mostrarMensagem("Informe sua matrícula para receber o código.", "erro");
+        return;
+      }
+      try {
+        const resp = await fetch("/api/codigo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ matricula })
+        });
+        const data = await resp.json();
+        const msg = resp.ok && data.codigo_demo
+          ? `${data.mensagem} (Modo demo: ${data.codigo_demo})`
+          : (resp.ok ? data.mensagem : (data.detail || "Erro ao enviar código."));
+        mostrarMensagem(msg, resp.ok ? "sucesso" : "erro");
+      } catch (err) {
+        mostrarMensagem("Erro de conexão ao solicitar código.", "erro");
+      }
+    });
+
+    document.getElementById("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const formData = new FormData(form);
+      const matricula = (formData.get("matricula") || "").toString().trim();
+      const codigo = (formData.get("codigo") || "").toString().trim();
+      const respostas = {};
+
+      for (const p of perguntasCarregadas) {
+        if (p.id === "q1") continue;
+        const valor = formData.get(p.id);
+        if (p.tipo === "escala") {
+          respostas[p.id] = valor !== null ? parseInt(valor.toString(), 10) : null;
+        } else {
+          respostas[p.id] = valor !== null ? valor.toString() : "";
+        }
+      }
+
+      try {
+        const resp = await fetch("/api/respostas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ matricula, codigo, respostas })
+        });
+        const data = await resp.json();
+        if (resp.ok) {
+          mostrarMensagem(data.mensagem || "Resposta registrada", "sucesso");
+          form.reset();
+        } else {
+          mostrarMensagem(data.detail || "Erro ao enviar resposta.", "erro");
+        }
+      } catch (err) {
+        mostrarMensagem("Erro de conexão ao enviar resposta.", "erro");
+      }
+    });
+
+    carregar();
+  </script>
+</body>
+</html>

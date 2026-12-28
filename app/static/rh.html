@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel RH - Pesquisa de Clima CEDISA</title>
+  <link rel="icon" type="image/png" href="/static/img/favicon.png">
+  <style>
+    :root {
+      --bg: #00183d;
+      --bg-light: #002357;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #e85a00;
+      --primary-hover: #c94c00;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+    }
+    .sidebar {
+      width: 240px;
+      background: var(--bg-light);
+      border-right: 1px solid rgba(255, 255, 255, .1);
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      flex-shrink: 0;
+    }
+    .sidebar .logo {
+      max-height: 44px;
+      width: auto;
+      align-self: flex-start;
+    }
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: .35rem;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      text-align: left;
+      padding: .7rem .9rem;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, .08);
+      color: #ffffff;
+    }
+    .nav-btn.ativo {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .main {
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .page-header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      color: #ffffff;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+    }
+    .kpi-label {
+      font-size: .85rem;
+      color: var(--muted);
+      margin-bottom: .35rem;
+    }
+    .kpi-valor {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--bg);
+    }
+    .kpi-valor.destaque { color: var(--primary); }
+    .anel-wrap {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      margin-top: .35rem;
+    }
+    .anel-wrap svg {
+      transform: rotate(-90deg);
+      width: 76px;
+      height: 76px;
+    }
+    .anel-texto {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .95rem;
+      font-weight: 700;
+      color: var(--bg);
+    }
+    .dash-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .pizza-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .pizza {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .legenda {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: .88rem;
+      flex: 1;
+      min-width: 180px;
+    }
+    .legenda li {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin-bottom: .35rem;
+    }
+    .legenda-cor {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .card h3 {
+      margin: 0 0 .85rem;
+      font-size: 1.05rem;
+    }
+    .barra-item {
+      margin-bottom: .6rem;
+    }
+    .barra-topo {
+      display: flex;
+      justify-content: space-between;
+      font-size: .9rem;
+      margin-bottom: .25rem;
+    }
+    .barra-trilha {
+      background: #f1f5f9;
+      border-radius: 6px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .barra-preenchimento {
+      background: var(--primary);
+      height: 100%;
+      border-radius: 6px;
+      transition: width .3s ease;
+    }
+    .colunas-chart {
+      position: relative;
+      display: flex;
+      gap: .75rem;
+      padding-top: .5rem;
+    }
+    .colunas-eixo-y {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 160px;
+      font-size: .75rem;
+      color: var(--muted);
+      padding-right: .35rem;
+      text-align: right;
+      user-select: none;
+    }
+    .colunas-area {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .colunas-linhas {
+      position: relative;
+      height: 160px;
+      display: flex;
+      align-items: flex-end;
+      gap: .75rem;
+      padding: 0 .5rem;
+      border-bottom: 1px solid #94a3b8;
+      background-image: linear-gradient(to bottom, #cbd5e1 1px, transparent 1px);
+      background-size: 100% 40px;
+    }
+    .coluna-item {
+      flex: 1;
+      min-width: 56px;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .coluna-barra {
+      width: 100%;
+      max-width: 44px;
+      border-radius: 3px 3px 0 0;
+      transition: height .3s ease;
+    }
+    .colunas-rodape {
+      display: flex;
+      gap: .75rem;
+      padding: .5rem .5rem 0;
+    }
+    .coluna-meta {
+      flex: 1;
+      min-width: 56px;
+      text-align: center;
+    }
+    .coluna-valor {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--bg);
+    }
+    .coluna-label {
+      font-size: .78rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .badge {
+      display: inline-block;
+      background: #fff7ed;
+      color: var(--primary);
+      border: 1px solid #fed7aa;
+      padding: .2rem .6rem;
+      border-radius: 999px;
+      font-size: .85rem;
+      font-weight: 600;
+      margin-bottom: .75rem;
+    }
+    .filtro-bar {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    select {
+      padding: .5rem .75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: .95rem;
+      background: #fff;
+    }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: .65rem 1.1rem;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secundario {
+      background: var(--bg);
+      color: #fff;
+    }
+    .btn-secundario:hover { background: var(--bg-light); }
+    .acoes { display: flex; gap: .75rem; flex-wrap: wrap; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .95rem;
+    }
+    th, td {
+      text-align: left;
+      padding: .65rem .75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .aba { display: none; }
+    .aba.ativa { display: block; }
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+    }
+    @media print {
+      .sidebar, .filtro-bar, .acoes { display: none !important; }
+      body { background: #fff; color: #000; display: block; }
+      .page-header h1 { color: #000; }
+      #aba-dashboard, #aba-resultados { display: block !important; }
+      #aba-relatorios { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="login-overlay" style="position:fixed;inset:0;background:#00183d;display:flex;align-items:center;justify-content:center;z-index:50;padding:1rem;">
+    <form id="form-login" class="card" style="max-width:360px;width:100%;text-align:center;">
+      <img src="/static/img/logo.png?v=2" alt="CEDISA" style="max-height:44px;margin-bottom:1rem;background:#00183d;padding:.4rem .8rem;border-radius:6px;">
+      <h3>Acesso restrito ao RH</h3>
+      <input type="password" id="rh-senha" placeholder="Digite a senha do RH" required style="width:100%;padding:.65rem;border:1px solid #e5e7eb;border-radius:6px;margin-bottom:.75rem;">
+      <button type="submit" class="btn" style="width:100%;">Entrar</button>
+      <p id="login-erro" style="color:#c5221f;font-size:.9rem;margin:.75rem 0 0;"></p>
+    </form>
+  </div>
+
+  <aside class="sidebar">
+    <img src="/static/img/logo.png?v=2" alt="CEDISA" class="logo">
+    <nav class="nav">
+      <button class="nav-btn ativo" data-aba="dashboard">Dashboard</button>
+      <button class="nav-btn" data-aba="resultados">Resultados</button>
+      <button class="nav-btn" data-aba="setor">Por Setor</button>
+      <button class="nav-btn" data-aba="comentarios">Comentários</button>
+      <button class="nav-btn" data-aba="relatorios">Relatórios</button>
+      <button class="nav-btn" data-aba="configuracoes">Configurações</button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <h1 id="titulo-pagina">Dashboard</h1>
+    </div>
+
+    <section id="aba-dashboard" class="aba ativa">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Funcionários cadastrados</div>
+          <div class="kpi-valor">300</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Participantes</div>
+          <div class="kpi-valor destaque" id="kpi-total">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Taxa de participação</div>
+          <div class="anel-wrap">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e5e7eb" stroke-width="3.5"></circle>
+              <circle id="anel-progresso" cx="18" cy="18" r="15.5" fill="none" stroke="#e85a00" stroke-width="3.5" stroke-dasharray="97.39" stroke-dashoffset="97.39" stroke-linecap="round"></circle>
+            </svg>
+            <div class="anel-texto" id="kpi-taxa">0%</div>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Índice de satisfação</div>
+          <div class="kpi-valor destaque" id="kpi-satisfacao">—</div>
+        </div>
+      </div>
+      <div class="dash-grid">
+        <div class="card">
+          <h3>Média de satisfação por setor (q3 a q6)</h3>
+          <div id="grafico-setores"></div>
+        </div>
+        <div class="card">
+          <h3>Motivo para permanecer (q7)</h3>
+          <div class="pizza-wrap">
+            <div id="grafico-pizza" class="pizza"></div>
+            <ul id="legenda-pizza" class="legenda"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="aba-resultados" class="aba">
+      <div id="lista-resultados"></div>
+    </section>
+
+    <section id="aba-setor" class="aba">
+      <div class="filtro-bar">
+        <label for="select-setor"><strong>Setor:</strong></label>
+        <select id="select-setor">
+          <option value="">Geral (todos os setores)</option>
+        </select>
+        <button type="button" class="btn btn-secundario" id="btn-modo-setor">Ver em colunas</button>
+        <span id="setor-total"></span>
+      </div>
+      <div id="lista-setor"></div>
+    </section>
+
+    <section id="aba-comentarios" class="aba">
+      <div class="filtro-bar">
+        <label for="select-setor-comentarios"><strong>Filtrar por setor:</strong></label>
+        <select id="select-setor-comentarios">
+          <option value="">Todos os setores</option>
+        </select>
+      </div>
+      <div class="card">
+        <h3>Comentários dos participantes</h3>
+        <div id="lista-comentarios"></div>
+      </div>
+    </section>
+
+    <section id="aba-relatorios" class="aba">
+      <div class="card">
+        <h3>Exportar resultados</h3>
+        <p>Exporte os dados consolidados da pesquisa para análise ou apresentação.</p>
+        <div class="acoes">
+          <button class="btn" id="btn-csv">Exportar Excel (CSV)</button>
+          <button class="btn btn-secundario" id="btn-pdf">Exportar PDF (Imprimir)</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="aba-configuracoes" class="aba">
+      <div class="card">
+        <h3>Administração da Pesquisa</h3>
+        <table>
+          <tr><th>Status</th><td>Ativa (recebendo respostas)</td></tr>
+          <tr><th>Base de funcionários</th><td>300 colaboradores (<code>empresa.db</code>)</td></tr>
+          <tr><th>Setores configurados</th><td id="cfg-setores">—</td></tr>
+        </table>
+        <div style="margin-top: 1rem;">
+          <a href="/" class="btn" target="_blank">Abrir formulário dos funcionários</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TOTAL_FUNCIONARIOS = 300;
+    let dadosGerais = null;
+    let dadosSetorAtual = null;
+    let modoSetor = "lista";
+    let rhToken = sessionStorage.getItem("rh_token") || "";
+
+    function fetchRH(url) {
+      return fetch(url, { headers: { Authorization: `Bearer ${rhToken}` } });
+    }
+
+    document.getElementById("form-login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const senha = document.getElementById("rh-senha").value;
+      const resp = await fetch("/api/rh/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ senha })
+      });
+      const data = await resp.json();
+      if (resp.ok) {
+        rhToken = data.token;
+        sessionStorage.setItem("rh_token", rhToken);
+        document.getElementById("login-overlay").style.display = "none";
+        carregarGeral();
+      } else {
+        document.getElementById("login-erro").textContent = data.detail || "Senha incorreta";
+      }
+    });
+
+    const titulos = {
+      dashboard: "Dashboard",
+      resultados: "Resultados",
+      setor: "Por Setor",
+      comentarios: "Comentários",
+      relatorios: "Relatórios",
+      configuracoes: "Configurações"
+    };
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("ativo"));
+        document.querySelectorAll(".aba").forEach((a) => a.classList.remove("ativa"));
+        btn.classList.add("ativo");
+        const aba = btn.dataset.aba;
+        document.getElementById(`aba-${aba}`).classList.add("ativa");
+        document.getElementById("titulo-pagina").textContent = titulos[aba];
+      });
+    });
+
+    function criarBarra(label, qtd, total) {
+      const pct = total > 0 ? Math.round((qtd / total) * 100) : 0;
+      const item = document.createElement("div");
+      item.className = "barra-item";
+      item.innerHTML = `
+        <div class="barra-topo">
+          <span>${label}</span>
+          <span><strong>${pct}%</strong> (${qtd})</span>
+        </div>
+        <div class="barra-trilha">
+          <div class="barra-preenchimento" style="width: ${pct}%"></div>
+        </div>
+      `;
+      return item;
+    }
+
+    function criarColunas(entradas, total) {
+      const cores = ["#00183d", "#e85a00", "#1e3a8a", "#f97316", "#334155"];
+      const chart = document.createElement("div");
+      chart.className = "colunas-chart";
+
+      const eixoY = document.createElement("div");
+      eixoY.className = "colunas-eixo-y";
+      eixoY.innerHTML = "<span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>";
+      chart.appendChild(eixoY);
+
+      const area = document.createElement("div");
+      area.className = "colunas-area";
+
+      const linhas = document.createElement("div");
+      linhas.className = "colunas-linhas";
+
+      const rodape = document.createElement("div");
+      rodape.className = "colunas-rodape";
+
+      entradas.forEach(([label, qtd], idx) => {
+        const pct = total > 0 ? Math.round((qtd / total) * 100) : 0;
+        const cor = cores[idx % cores.length];
+
+        const item = document.createElement("div");
+        item.className = "coluna-item";
+        item.innerHTML = `<div class="coluna-barra" style="height: ${pct}%; background: ${cor};"></div>`;
+        linhas.appendChild(item);
+
+        const meta = document.createElement("div");
+        meta.className = "coluna-meta";
+        meta.innerHTML = `
+          <div class="coluna-valor">${pct}% (${qtd})</div>
+          <div class="coluna-label">${label}</div>
+        `;
+        rodape.appendChild(meta);
+      });
+
+      area.appendChild(linhas);
+      area.appendChild(rodape);
+      chart.appendChild(area);
+      return chart;
+    }
+
+    function renderizarPerguntas(container, data, modo = "lista") {
+      container.innerHTML = "";
+      if (data.oculto) {
+        container.innerHTML = `<div class="card"><p>${data.mensagem}</p></div>`;
+        return;
+      }
+      for (const p of data.perguntas) {
+        if (p.tipo === "texto") continue;
+        const card = document.createElement("div");
+        card.className = "card";
+        const h3 = document.createElement("h3");
+        h3.textContent = p.texto;
+        card.appendChild(h3);
+
+        if (p.tipo === "escala") {
+          const badge = document.createElement("div");
+          badge.className = "badge";
+          badge.textContent = p.media !== null ? `Média: ${p.media} / 5` : "Sem respostas";
+          card.appendChild(badge);
+
+          const entradas = Object.entries(p.distribuicao).map(([nota, qtd]) => [`Nota ${nota}`, qtd]);
+          if (modo === "colunas") {
+            card.appendChild(criarColunas(entradas, data.total));
+          } else {
+            for (const [label, qtd] of entradas) {
+              card.appendChild(criarBarra(label, qtd, data.total));
+            }
+          }
+        } else if (p.tipo === "escolha") {
+          const entradas = Object.entries(p.contagem);
+          if (modo === "colunas") {
+            card.appendChild(criarColunas(entradas, data.total));
+          } else {
+            for (const [op, qtd] of entradas) {
+              card.appendChild(criarBarra(op, qtd, data.total));
+            }
+          }
+        }
+        container.appendChild(card);
+      }
+    }
+
+    async function carregarGeral() {
+      const resp = await fetchRH("/api/resultados");
+      if (resp.status === 401) {
+        document.getElementById("login-overlay").style.display = "flex";
+        return;
+      }
+      document.getElementById("login-overlay").style.display = "none";
+      const data = await resp.json();
+      dadosGerais = data;
+
+      document.getElementById("kpi-total").textContent = data.total;
+      const taxaNum = Math.min(100, (data.total / TOTAL_FUNCIONARIOS) * 100);
+      document.getElementById("kpi-taxa").textContent = `${taxaNum.toFixed(1)}%`;
+      const circ = 97.39;
+      document.getElementById("anel-progresso").style.strokeDashoffset = circ - (circ * taxaNum) / 100;
+
+      const escalas = data.perguntas.filter((p) => p.tipo === "escala" && p.media !== null);
+      const mediaGeral = escalas.length
+        ? (escalas.reduce((acc, p) => acc + p.media, 0) / escalas.length).toFixed(2)
+        : "—";
+      document.getElementById("kpi-satisfacao").textContent = mediaGeral !== "—" ? `${mediaGeral} / 5` : "—";
+
+      // 1. Gráfico de barras: média de satisfação (q3 a q6) por setor
+      const setoresEl = document.getElementById("grafico-setores");
+      setoresEl.innerHTML = "";
+      const respostasSetores = await Promise.all(
+        data.setores.map((s) => fetchRH(`/api/resultados?setor=${encodeURIComponent(s)}`).then((r) => r.json()))
+      );
+      for (const sd of respostasSetores) {
+        if (sd.oculto) {
+          const item = document.createElement("div");
+          item.className = "barra-item";
+          item.innerHTML = `<div class="barra-topo"><span>${sd.setor}</span><span><em>&lt; 5 respostas (oculto)</em></span></div>`;
+          setoresEl.appendChild(item);
+          continue;
+        }
+        const esc = sd.perguntas.filter((p) => ["q3", "q4", "q5", "q6"].includes(p.id) && p.media !== null);
+        const media = esc.length ? Number((esc.reduce((a, p) => a + p.media, 0) / esc.length).toFixed(2)) : 0;
+        const pct = Math.round((media / 5) * 100);
+        const item = document.createElement("div");
+        item.className = "barra-item";
+        item.innerHTML = `
+          <div class="barra-topo">
+            <span>${sd.setor}</span>
+            <span><strong>${esc.length ? media : "—"}</strong> / 5</span>
+          </div>
+          <div class="barra-trilha">
+            <div class="barra-preenchimento" style="width: ${pct}%"></div>
+          </div>
+        `;
+        setoresEl.appendChild(item);
+      }
+
+      // 2. Gráfico de pizza: motivo para permanecer (q7)
+      const q7 = data.perguntas.find((p) => p.id === "q7");
+      const pizzaEl = document.getElementById("grafico-pizza");
+      const legendaEl = document.getElementById("legenda-pizza");
+      legendaEl.innerHTML = "";
+      const cores = ["#e85a00", "#00183d", "#2563eb", "#f59e0b", "#10b981", "#6366f1", "#64748b"];
+      if (q7 && data.total > 0) {
+        const entradas = Object.entries(q7.contagem);
+        const totalQ7 = entradas.reduce((a, [, q]) => a + q, 0);
+        let acumulado = 0;
+        const fatias = [];
+        entradas.forEach(([op, qtd], idx) => {
+          const cor = cores[idx % cores.length];
+          const pct = totalQ7 > 0 ? (qtd / totalQ7) * 100 : 0;
+          fatias.push(`${cor} ${acumulado}% ${acumulado + pct}%`);
+          acumulado += pct;
+          const li = document.createElement("li");
+          li.innerHTML = `<span class="legenda-cor" style="background:${cor}"></span><span>${op}: <strong>${pct.toFixed(1)}%</strong> (${qtd})</span>`;
+          legendaEl.appendChild(li);
+        });
+        pizzaEl.style.background = totalQ7 > 0 ? `conic-gradient(${fatias.join(", ")})` : "#e5e7eb";
+      } else {
+        pizzaEl.style.background = "#e5e7eb";
+        legendaEl.innerHTML = "<li>Sem respostas ainda.</li>";
+      }
+
+      dadosSetorAtual = data;
+      renderizarPerguntas(document.getElementById("lista-resultados"), data);
+      renderizarPerguntas(document.getElementById("lista-setor"), data, modoSetor);
+      document.getElementById("setor-total").textContent = `${data.total} resposta(s)`;
+
+      const selectSetor = document.getElementById("select-setor");
+      const selectCom = document.getElementById("select-setor-comentarios");
+      for (const s of data.setores) {
+        selectSetor.appendChild(new Option(s, s));
+        selectCom.appendChild(new Option(s, s));
+      }
+
+      document.getElementById("cfg-setores").textContent = `${data.setores.length} setores`;
+      renderizarComentarios(data);
+    }
+
+    function renderizarComentarios(data) {
+      const area = document.getElementById("lista-comentarios");
+      area.innerHTML = "";
+      const textoQ = data.perguntas.find((p) => p.tipo === "texto");
+      const comentarios = textoQ ? textoQ.respostas : [];
+      if (comentarios.length === 0) {
+        area.innerHTML = "<p>Nenhum comentário registrado.</p>";
+        return;
+      }
+      const ul = document.createElement("ul");
+      for (const c of comentarios) {
+        const li = document.createElement("li");
+        li.textContent = c;
+        ul.appendChild(li);
+      }
+      area.appendChild(ul);
+    }
+
+    document.getElementById("btn-modo-setor").addEventListener("click", (e) => {
+      modoSetor = modoSetor === "lista" ? "colunas" : "lista";
+      e.target.textContent = modoSetor === "lista" ? "Ver em colunas" : "Ver em lista";
+      if (dadosSetorAtual) {
+        renderizarPerguntas(document.getElementById("lista-setor"), dadosSetorAtual, modoSetor);
+      }
+    });
+
+    document.getElementById("select-setor").addEventListener("change", async (e) => {
+      const setor = e.target.value;
+      const url = setor ? `/api/resultados?setor=${encodeURIComponent(setor)}` : "/api/resultados";
+      const resp = await fetchRH(url);
+      const data = await resp.json();
+      dadosSetorAtual = data;
+      document.getElementById("setor-total").textContent = `${data.total} resposta(s)`;
+      renderizarPerguntas(document.getElementById("lista-setor"), data, modoSetor);
+    });
+
+    document.getElementById("select-setor-comentarios").addEventListener("change", async (e) => {
+      const setor = e.target.value;
+      const url = setor ? `/api/resultados?setor=${encodeURIComponent(setor)}` : "/api/resultados";
+      const resp = await fetchRH(url);
+      const data = await resp.json();
+      renderizarComentarios(data);
+    });
+
+    document.getElementById("btn-csv").addEventListener("click", () => {
+      if (!dadosGerais) return;
+      const linhas = [["Pergunta", "Tipo", "Detalhe", "Valor"]];
+      for (const p of dadosGerais.perguntas) {
+        if (p.tipo === "escala") {
+          linhas.push([p.texto, "escala", "Média", p.media ?? ""]);
+          for (const [nota, qtd] of Object.entries(p.distribuicao)) {
+            linhas.push([p.texto, "escala", `Nota ${nota}`, qtd]);
+          }
+        } else if (p.tipo === "escolha") {
+          for (const [op, qtd] of Object.entries(p.contagem)) {
+            linhas.push([p.texto, "escolha", op, qtd]);
+          }
+        } else {
+          for (const c of p.respostas) {
+            linhas.push([p.texto, "texto", "Comentário", c]);
+          }
+        }
+      }
+      const csv = "\uFEFF" + linhas.map((l) => l.map((v) => {
+        let s = String(v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s.replace(/"/g, '""')}"`;
+      }).join(";")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "resultados_pesquisa_cedisa.csv";
+      a.click();
+    });
+
+    document.getElementById("btn-pdf").addEventListener("click", () => {
+      window.print();
+    });
+
+    carregarGeral();
+  </script>
+</body>
+</html>
