@@ -93,6 +93,7 @@ def registrar(matricula, setor, dados):
                 "INSERT INTO respostas (id, setor, dados) VALUES (?, ?, ?)",
                 (str(uuid.uuid4()), setor, json.dumps(dados, ensure_ascii=False)),
             )
+            con.execute("DELETE FROM codigos WHERE matricula = ?", (matricula,))
     finally:
         con.close()
 
